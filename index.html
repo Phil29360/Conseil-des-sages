@@ -51,6 +51,19 @@
   .bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.25); overflow: hidden; margin-top: 6px; }
   .bar > span { display: block; height: 100%; background: #a5e6b8; width: 0; transition: width .3s; }
   .counts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .moderow { max-width: 1000px; margin: 12px auto 0; display: flex; justify-content: flex-end; }
+  .modebtn {
+    background: rgba(255,255,255,.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.4);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: .9rem;
+    cursor: pointer;
+  }
+  .modebtn:hover { border-color: #fff; }
+  .modebtn.admin { background: #a5e6b8; color: #1f4d33; border-color: #a5e6b8; font-weight: 600; }
+  .modebtn.admin:hover { border-color: #1f4d33; }
   .count {
     background: rgba(255,255,255,.15);
     border-radius: 10px;
@@ -173,6 +186,7 @@
     </div>
     <div class="counts" id="counts"></div>
   </div>
+  <div class="moderow"><button class="modebtn" id="modeBtn"></button></div>
 </header>
 
 <main>
@@ -237,7 +251,8 @@ const DATA = [
     actions: [
       { id: 'dec-1', titre: "Information sur le tri sélectif", etat: "Besoin de communication identifié", perspective: "Relancer une campagne d'information", statut: 'etu' },
       { id: 'dec-2', titre: "Consignes des bacs jaunes", etat: "À renforcer", perspective: "Diffuser des consignes simples et actualisées", statut: 'etu' },
-      { id: 'dec-3', titre: "Gestion des ordures ménagères", etat: "À approfondir", perspective: "Sensibiliser les habitants aux bonnes pratiques", statut: 'etu' }
+      { id: 'dec-3', titre: "Gestion des ordures ménagères", etat: "À approfondir", perspective: "Sensibiliser les habitants aux bonnes pratiques", statut: 'etu' },
+      { id: 'dec-4', titre: "Dépôts sauvages de déchets", etat: "À étudier", perspective: "À définir", statut: 'etu' }
     ]
   },
   {
@@ -280,6 +295,7 @@ const DATA = [
 ];
 
 const STORE_KEY = 'suivi-env-clohars-v1';
+const CODE_ADMIN = 'Env@29360';
 
 function defaultState() {
   const s = {};
@@ -290,6 +306,7 @@ function defaultState() {
 }
 
 let state;
+let isAdmin = false;
 try {
   const raw = localStorage.getItem(STORE_KEY);
   const saved = raw ? JSON.parse(raw) : null;
@@ -306,6 +323,7 @@ try {
       }
     });
   }
+  isAdmin = sessionStorage.getItem('suivi-env-admin') === '1';
 } catch (e) {
   state = defaultState();
 }
@@ -406,9 +424,29 @@ function renderThemes() {
   wrap.innerHTML = html || '<div class="empty">Aucune action ne correspond aux filtres.</div>';
 }
 
+function setMode(admin) {
+  isAdmin = admin;
+  try { sessionStorage.setItem('suivi-env-admin', admin ? '1' : '0'); } catch (e) {}
+  applyMode();
+}
+
+function applyMode() {
+  const btn = document.getElementById('modeBtn');
+  btn.textContent = isAdmin ? '🔓 Mode admin' : '🔒 Mode visiteur';
+  btn.classList.toggle('admin', isAdmin);
+  btn.title = isAdmin ? 'Cliquer pour repasser en mode visiteur' : 'Cliquer pour saisir le code admin';
+  document.querySelectorAll('[data-act]').forEach(el => {
+    if (el.tagName === 'TEXTAREA') el.readOnly = !isAdmin;
+    else el.disabled = !isAdmin;
+  });
+  document.getElementById('importBtn').style.display = isAdmin ? '' : 'none';
+  document.getElementById('resetBtn').style.display = isAdmin ? '' : 'none';
+}
+
 function renderAll() {
   renderDashboard();
   renderThemes();
+  applyMode();
 }
 
 function stamp() {
@@ -416,6 +454,7 @@ function stamp() {
 }
 
 document.getElementById('themes').addEventListener('change', e => {
+  if (!isAdmin) return;
   const art = e.target.closest('article.action');
   if (!art) return;
   const id = art.dataset.id;
@@ -428,7 +467,7 @@ document.getElementById('themes').addEventListener('change', e => {
 });
 
 document.getElementById('themes').addEventListener('input', e => {
-  if (e.target.dataset.act !== 'note') return;
+  if (!isAdmin || e.target.dataset.act !== 'note') return;
   const art = e.target.closest('article.action');
   state[art.dataset.id].note = e.target.value;
   save();
@@ -464,8 +503,12 @@ document.getElementById('exportBtn').addEventListener('click', () => {
   URL.revokeObjectURL(a.href);
 });
 
-document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importBtn').addEventListener('click', () => {
+  if (!isAdmin) return;
+  document.getElementById('importFile').click();
+});
 document.getElementById('importFile').addEventListener('change', e => {
+  if (!isAdmin) return;
   const f = e.target.files[0];
   if (!f) return;
   const r = new FileReader();
@@ -500,10 +543,22 @@ document.getElementById('importFile').addEventListener('change', e => {
 
 document.getElementById('printBtn').addEventListener('click', () => window.print());
 document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!isAdmin) return;
   if (confirm('Réinitialiser tous les statuts, notes et échéances ? Cette action est irréversible (pensez à exporter avant).')) {
     state = defaultState();
     save();
     renderAll();
+  }
+});
+
+document.getElementById('modeBtn').addEventListener('click', () => {
+  if (isAdmin) { setMode(false); return; }
+  const code = prompt('Code admin :');
+  if (code === null) return;
+  if (code === CODE_ADMIN) {
+    setMode(true);
+  } else {
+    alert('Code incorrect.');
   }
 });
 
