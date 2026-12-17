@@ -201,6 +201,7 @@
   <div class="chips" id="chips"></div>
   <div id="themes"></div>
   <div class="exportbar">
+    <button id="saveBtn">💾 Enregistrer le suivi (fichier HTML)</button>
     <button id="exportBtn">⬇️ Exporter les données (JSON)</button>
     <button id="importBtn">⬆️ Importer des données</button>
     <input type="file" id="importFile" accept=".json" hidden>
@@ -238,7 +239,7 @@ const DATA = [
     num: 2, titre: "Protection des plages et des sentiers côtiers",
     constat: "Les opérations de nettoyage constituent une action concrète déjà engagée. Leur reconduction et l'élargissement de la mobilisation associative représentent des perspectives intéressantes.",
     actions: [
-      { id: 'litt-1', titre: "Nettoyage des plages", etat: "Deux opérations réalisées en 2026 au Kérou et à Bellangenêt avec l'association Les Mains dans le Sable", perspective: "Poursuivre les opérations", statut: 'enc' },
+      { id: 'litt-1', titre: "Nettoyage des plages 2026", etat: "Deux opérations réalisées en 2026 au Kérou et à Bellangenêt avec l'association Les Mains dans le Sable", perspective: "Poursuivre les opérations", statut: 'enc' },
       { id: 'litt-2', titre: "Campagnes de nettoyage 2027", etat: "Reconduction annoncée", perspective: "Opérations prévues les 10 avril et 10 août 2027", statut: 'enc', echeance: '2027-04-10' },
       { id: 'litt-3', titre: "Nettoyage à Doëlan", etat: "Participation de l'APPC évoquée", perspective: "Préciser les modalités", statut: 'etu' },
       { id: 'litt-4', titre: "Mobilisation associative", etat: "Collaboration déjà engagée", perspective: "Associer le Club nautique, l'École de surf et Kérou Beach", statut: 'enc' },
@@ -518,6 +519,66 @@ document.getElementById('themes').addEventListener('paste', e => {
   e.preventDefault();
   const text = (e.clipboardData || window.clipboardData).getData('text/plain');
   document.execCommand('insertText', false, text);
+});
+
+function buildReport() {
+  const g = globalStats();
+  const gen = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+  let h = '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+    '<title>Suivi environnement Clohars-Carnoët – ' + gen + '</title>\n<style>\n' +
+    'body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#f4f6f4;color:#1f2d24;}' +
+    'header{background:linear-gradient(135deg,#1f4d33,#2e7d4f);color:#fff;padding:24px 20px;}' +
+    'header h1{margin:0 0 4px;font-size:1.4rem;}header p{margin:0;opacity:.85;font-size:.9rem;}' +
+    '.dash{max-width:900px;margin:14px auto 0;background:rgba(255,255,255,.12);border-radius:12px;padding:12px 16px;font-size:.9rem;}' +
+    'main{max-width:900px;margin:0 auto;padding:20px 16px 60px;}' +
+    'section{background:#fff;border:1px solid #dde5dc;border-radius:12px;margin-bottom:20px;overflow:hidden;break-inside:avoid;}' +
+    '.thead{padding:12px 16px;background:#e3f2e8;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}' +
+    '.thead h2{margin:0;font-size:1.05rem;color:#1f4d33;}.thead span{font-weight:700;color:#2e7d4f;font-size:.9rem;}' +
+    '.constat{padding:8px 16px;font-size:.85rem;color:#61705f;font-style:italic;border-bottom:1px solid #dde5dc;}' +
+    '.card{padding:10px 16px;border-bottom:1px solid #eef2ee;}' +
+    '.card h3{margin:0 0 6px;font-size:.98rem;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;}' +
+    '.badge{border-radius:999px;padding:2px 10px;font-size:.72rem;font-weight:600;white-space:nowrap;}' +
+    '.rea{background:#e3f2e8;color:#2e7d4f;}.enc{background:#fdf3dd;color:#b97b0e;}' +
+    '.etu{background:#eceff0;color:#4a5a52;}.pau{background:#fbe9e7;color:#a8452f;}' +
+    '.f{font-size:.85rem;margin:3px 0;}.lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:#61705f;}' +
+    '.note{font-size:.85rem;margin-top:4px;background:#fbfdfb;border-left:3px solid #dde5dc;padding:4px 8px;white-space:pre-wrap;}' +
+    'footer{text-align:center;color:#61705f;font-size:.78rem;padding:0 16px 40px;}' +
+    '@media print{body{background:#fff;}section{border:none;}}\n</style>\n</head>\n<body>\n' +
+    '<header><h1>🌱 Suivi environnement – Clohars-Carnoët</h1>' +
+    '<p>Commission Environnement du Conseil des Sages – état du suivi au ' + esc(gen) + '</p>' +
+    '<div class="dash">Avancement global : <b>' + g.pct + ' %</b> &nbsp;–&nbsp; ' +
+    STATUTS.map(s => esc(s.label) + ' : <b>' + g.counts[s.id] + '</b>').join(' &nbsp;·&nbsp; ') + '</div></header>\n<main>\n';
+  DATA.forEach(theme => {
+    const p = pctOfTheme(theme);
+    h += '<section><div class="thead"><h2>' + theme.num + '. ' + esc(theme.titre) + '</h2><span>' + p + ' %</span></div>' +
+      '<div class="constat">' + esc(theme.constat) + '</div>\n';
+    theme.actions.forEach(a => {
+      const st = state[a.id];
+      const meta = STATUTS.find(s => s.id === st.statut);
+      const etatAff = st.etat !== undefined ? st.etat : a.etat;
+      const perspAff = st.perspective !== undefined ? st.perspective : a.perspective;
+      h += '<div class="card"><h3>' + esc(a.titre) + ' <span class="badge ' + meta.badge + '">' + esc(meta.label) + '</span></h3>' +
+        '<div class="f"><span class="lbl">État actuel :</span> ' + esc(etatAff) + '</div>' +
+        '<div class="f"><span class="lbl">Perspectives :</span> ' + esc(perspAff) + '</div>' +
+        (st.echeance ? '<div class="f"><span class="lbl">Échéance :</span> ' + esc(fmtDate(st.echeance)) + '</div>' : '') +
+        (st.note ? '<div class="note"><span class="lbl">Notes :</span> ' + esc(st.note) + '</div>' : '') +
+        (st.maj ? '<div class="f"><span class="lbl">Mise à jour :</span> ' + esc(st.maj) + '</div>' : '') +
+        '</div>\n';
+    });
+    h += '</section>\n';
+  });
+  h += '</main>\n<footer>Document généré le ' + esc(gen) + ' depuis l’application de suivi environnemental de Clohars-Carnoët – lecture seule.</footer>\n</body>\n</html>';
+  return h;
+}
+
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const blob = new Blob([buildReport()], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'suivi-environnement-clohars-' + new Date().toISOString().slice(0, 10) + '.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
 });
 
 document.getElementById('exportBtn').addEventListener('click', () => {
