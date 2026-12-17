@@ -17,6 +17,7 @@ Ouvrir simplement `index.html` dans un navigateur (double-clic). Aucun serveur n
   6. Projet de jardin solidaire
 - Tableau de bord : avancement global et par thème, compteurs par statut.
 - Pour chaque action : état actuel, perspectives, statut (Réalisé / En cours / À étudier / Mis en attente), échéance et notes.
+  En mode admin, les champs **État actuel** et **Perspectives** sont modifiables directement dans la fiche (surlignés en vert, soulignés en pointillés) ; les modifications sont enregistrées comme les autres et incluses dans l'export JSON.
 - Recherche et filtres (thème, statut).
 - **Mode visiteur / mode admin** (voir ci-dessous).
 - **Sauvegarde automatique** dans le navigateur (localStorage).

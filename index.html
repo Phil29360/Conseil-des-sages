@@ -146,6 +146,8 @@
   .badge.pau { background: var(--red-soft); color: var(--red); }
   .detail { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 8px 0; font-size: .9rem; }
   .detail div { flex: 1 1 260px; }
+  .editable[contenteditable="true"] { outline: none; border-bottom: 1px dashed var(--green); min-height: 1em; }
+  .editable[contenteditable="true"]:focus { background: var(--green-soft); border-radius: 4px; }
   .detail .lbl { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
   .row2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .row2 label { font-size: .8rem; color: var(--muted); }
@@ -320,6 +322,9 @@ try {
           note: saved.items[id].note || '',
           maj: saved.items[id].maj || ''
         };
+        ['etat', 'perspective'].forEach(k => {
+          if (saved.items[id][k] !== undefined) state[id][k] = saved.items[id][k];
+        });
       }
     });
   }
@@ -402,12 +407,16 @@ function renderThemes() {
     vis.forEach(a => {
       const st = state[a.id];
       const meta = STATUTS.find(s => s.id === st.statut);
+      const etatAff = st.etat !== undefined ? st.etat : a.etat;
+      const perspAff = st.perspective !== undefined ? st.perspective : a.perspective;
       html += '<article class="action" data-id="' + a.id + '">' +
         '<div class="top"><h3>' + esc(a.titre) + '</h3>' +
         '<span class="badge ' + meta.badge + '">' + esc(meta.label) + '</span></div>' +
         '<div class="detail">' +
-        '<div><div class="lbl">État actuel</div>' + esc(a.etat) + '</div>' +
-        '<div><div class="lbl">Perspectives</div>' + esc(a.perspective) + '</div>' +
+        '<div><div class="lbl">État actuel' + (isAdmin ? ' (modifiable)' : '') + '</div>' +
+        '<div class="editable" data-act="etat" contenteditable="' + (isAdmin ? 'true' : 'false') + '">' + esc(etatAff) + '</div></div>' +
+        '<div><div class="lbl">Perspectives' + (isAdmin ? ' (modifiable)' : '') + '</div>' +
+        '<div class="editable" data-act="perspective" contenteditable="' + (isAdmin ? 'true' : 'false') + '">' + esc(perspAff) + '</div></div>' +
         '</div>' +
         '<div class="row2">' +
         '<label>Statut <select data-act="statut">' +
@@ -436,7 +445,9 @@ function applyMode() {
   btn.classList.toggle('admin', isAdmin);
   btn.title = isAdmin ? 'Cliquer pour repasser en mode visiteur' : 'Cliquer pour saisir le code admin';
   document.querySelectorAll('[data-act]').forEach(el => {
+    const act = el.dataset.act;
     if (el.tagName === 'TEXTAREA') el.readOnly = !isAdmin;
+    else if (act === 'etat' || act === 'perspective') el.contentEditable = isAdmin ? 'true' : 'false';
     else el.disabled = !isAdmin;
   });
   document.getElementById('importBtn').style.display = isAdmin ? '' : 'none';
@@ -467,9 +478,17 @@ document.getElementById('themes').addEventListener('change', e => {
 });
 
 document.getElementById('themes').addEventListener('input', e => {
-  if (!isAdmin || e.target.dataset.act !== 'note') return;
+  if (!isAdmin) return;
   const art = e.target.closest('article.action');
-  state[art.dataset.id].note = e.target.value;
+  if (!art) return;
+  const id = art.dataset.id;
+  if (e.target.dataset.act === 'note') {
+    state[id].note = e.target.value;
+    state[id].maj = stamp();
+  } else if (e.target.dataset.act === 'etat' || e.target.dataset.act === 'perspective') {
+    state[id][e.target.dataset.act] = e.target.textContent;
+    state[id].maj = stamp();
+  }
   save();
 });
 
@@ -492,6 +511,15 @@ themeSel.addEventListener('change', () => { filterTheme = themeSel.value; render
 document.getElementById('search').addEventListener('input', e => {
   searchText = e.target.value.trim().toLowerCase();
   renderThemes();
+});
+
+document.getElementById('themes').addEventListener('paste', e => {
+  if (!isAdmin) return;
+  const el = e.target.closest('[data-act]');
+  if (!el || (el.dataset.act !== 'etat' && el.dataset.act !== 'perspective')) return;
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+  document.execCommand('insertText', false, text);
 });
 
 document.getElementById('exportBtn').addEventListener('click', () => {
@@ -525,6 +553,9 @@ document.getElementById('importFile').addEventListener('change', e => {
               note: d.items[id].note || '',
               maj: d.items[id].maj || ''
             };
+            ['etat', 'perspective'].forEach(k => {
+              if (d.items[id][k] !== undefined) state[id][k] = d.items[id][k];
+            });
           }
         });
         save();
