@@ -8,10 +8,10 @@ Ouvrir simplement `index.html` dans un navigateur (double-clic). Aucun serveur n
 
 ## Fonctionnalités
 
-- **35 actions** réparties sur les 6 thèmes du document :
+- **33 actions** réparties sur les 6 thèmes du document :
   1. Préservation de la ressource en eau
   2. Protection des plages et des sentiers côtiers
-  3. Renforcement du tri des déchets
+  3. Traitement des déchets
   4. Accélération de la transition énergétique
   5. Sécurité routière et environnement
   6. Projet de jardin solidaire
