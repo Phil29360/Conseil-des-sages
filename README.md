@@ -8,7 +8,7 @@ Ouvrir simplement `index.html` dans un navigateur (double-clic). Aucun serveur n
 
 ## Fonctionnalités
 
-- **34 actions** réparties sur les 6 thèmes du document :
+- **35 actions** réparties sur les 6 thèmes du document :
   1. Préservation de la ressource en eau
   2. Protection des plages et des sentiers côtiers
   3. Renforcement du tri des déchets
@@ -18,13 +18,29 @@ Ouvrir simplement `index.html` dans un navigateur (double-clic). Aucun serveur n
 - Tableau de bord : avancement global et par thème, compteurs par statut.
 - Pour chaque action : état actuel, perspectives, statut (Réalisé / En cours / À étudier / Mis en attente), échéance et notes.
 - Recherche et filtres (thème, statut).
+- **Mode visiteur / mode admin** (voir ci-dessous).
 - **Sauvegarde automatique** dans le navigateur (localStorage).
 - **Export / import JSON** pour partager ou archiver l'état du suivi (par exemple entre membres de la commission).
 - Impression avec une mise en page adaptée.
 
+## Mode visiteur / mode admin
+
+À l'ouverture, l'application est en **mode visiteur** : consultation, recherche, filtres, export JSON et impression sont possibles, mais aucune modification (statuts, échéances, notes, import, réinitialisation).
+
+Le bouton **🔒 Mode visiteur / 🔓 Mode admin** en haut à droite permet de basculer :
+
+- cliquer en mode visiteur et saisir le **code admin** pour débloquer la modification ;
+- cliquer en mode admin pour revenir en consultation.
+
+Le mode admin reste actif jusqu'à la fermeture de l'onglet : à la réouverture de la page, l'application repasse en mode visiteur.
+
+**Changer le code admin** : modifier la constante `CODE_ADMIN` en tête du script dans `index.html`.
+
 ## Note importante
 
 Les données sont enregistrées **localement dans le navigateur** de chaque utilisateur : elles ne sont pas partagées automatiquement entre plusieurs personnes. Pour synchroniser le suivi entre membres de la commission, exporter le fichier JSON et se le transmettre (mail, clé USB…), puis l'importer de son côté.
+
+**Limite du code admin** : l'application étant un fichier HTML exécuté entièrement dans le navigateur, le code y figure en clair dans la source. Ce verrou empêche une modification accidentelle, mais ne constitue pas une protection contre une personne qui ouvrirait le code source.
 
 ## Mise à jour du contenu
 
