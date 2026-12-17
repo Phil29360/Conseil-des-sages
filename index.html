@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi environnement – Clohars-Carnoët</title>
+<style>
+  :root {
+    --bg: #f4f6f4;
+    --card: #ffffff;
+    --ink: #1f2d24;
+    --muted: #61705f;
+    --line: #dde5dc;
+    --green: #2e7d4f;
+    --green-soft: #e3f2e8;
+    --amber: #b97b0e;
+    --amber-soft: #fdf3dd;
+    --grey-soft: #eceff0;
+    --red-soft: #fbe9e7;
+    --red: #a8452f;
+    --blue: #2b6cb0;
+    --blue-soft: #e3edf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header.app {
+    background: linear-gradient(135deg, #1f4d33, #2e7d4f);
+    color: #fff;
+    padding: 24px 20px 20px;
+  }
+  header.app h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  header.app p.sub { margin: 0 0 16px; opacity: .85; font-size: .95rem; }
+  .dashbar {
+    max-width: 1000px;
+    margin: 0 auto;
+    background: rgba(255,255,255,.12);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+  .dashbar .global { min-width: 220px; flex: 1; }
+  .dashbar .global .pct { font-size: 1.4rem; font-weight: 700; }
+  .bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.25); overflow: hidden; margin-top: 6px; }
+  .bar > span { display: block; height: 100%; background: #a5e6b8; width: 0; transition: width .3s; }
+  .counts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .count {
+    background: rgba(255,255,255,.15);
+    border-radius: 10px;
+    padding: 6px 12px;
+    text-align: center;
+    font-size: .8rem;
+  }
+  .count b { display: block; font-size: 1.15rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 60px; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .toolbar input[type="search"] {
+    flex: 1;
+    min-width: 200px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: .95rem;
+    background: var(--card);
+  }
+  select, button {
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: .9rem;
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover, select:hover { border-color: var(--green); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: .85rem;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--green); color: #fff; border-color: var(--green); }
+  section.theme {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+  section.theme > .thead {
+    padding: 14px 18px;
+    background: var(--green-soft);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  section.theme > .thead h2 { margin: 0; font-size: 1.1rem; color: #1f4d33; }
+  .thead .tbar { width: 200px; background: rgba(46,125,79,.18); }
+  .thead .tbar > span { background: var(--green); }
+  .thead .tprog { font-size: .85rem; color: var(--green); font-weight: 600; min-width: 90px; text-align: right; }
+  .constat { padding: 10px 18px; font-size: .88rem; color: var(--muted); border-bottom: 1px solid var(--line); font-style: italic; }
+  .cards { padding: 8px 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+  article.action {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #fbfdfb;
+  }
+  article.action .top { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+  article.action h3 { margin: 0; font-size: 1rem; flex: 1; min-width: 180px; }
+  .badge { border-radius: 999px; padding: 3px 12px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+  .badge.rea { background: var(--green-soft); color: var(--green); }
+  .badge.enc { background: var(--amber-soft); color: var(--amber); }
+  .badge.etu { background: var(--grey-soft); color: #4a5a52; }
+  .badge.pau { background: var(--red-soft); color: var(--red); }
+  .detail { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 8px 0; font-size: .9rem; }
+  .detail div { flex: 1 1 260px; }
+  .detail .lbl { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
+  .row2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .row2 label { font-size: .8rem; color: var(--muted); }
+  .row2 input[type="date"] { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: .85rem; }
+  .row2 select { padding: 6px 8px; font-size: .85rem; }
+  textarea.note {
+    width: 100%;
+    margin-top: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: .88rem;
+    resize: vertical;
+    min-height: 40px;
+    background: #fff;
+  }
+  .maj { font-size: .75rem; color: var(--muted); margin-top: 6px; }
+  .exportbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 16px 40px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+  @media print {
+    .toolbar, .chips, .exportbar, .row2, textarea, .maj { display: none !important; }
+    body { background: #fff; }
+    section.theme { break-inside: avoid; border: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <h1>🌱 Suivi environnement – Clohars-Carnoët</h1>
+  <p class="sub">Commission Environnement du Conseil des Sages – suivi des réalisations, projets en cours et perspectives</p>
+  <div class="dashbar">
+    <div class="global">
+      <span class="pct" id="pct">0 %</span> &nbsp;avancement global
+      <div class="bar"><span id="gbar"></span></div>
+    </div>
+    <div class="counts" id="counts"></div>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="Rechercher une action…">
+    <select id="themeFilter">
+      <option value="">Tous les thèmes</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="themes"></div>
+  <div class="exportbar">
+    <button id="exportBtn">⬇️ Exporter les données (JSON)</button>
+    <button id="importBtn">⬆️ Importer des données</button>
+    <input type="file" id="importFile" accept=".json" hidden>
+    <button id="printBtn">🖨️ Imprimer</button>
+    <button id="resetBtn">♻️ Réinitialiser</button>
+  </div>
+</main>
+
+<footer>
+  Données enregistrées localement dans votre navigateur (localStorage). Exportez régulièrement une sauvegarde JSON.
+  Source : « État des lieux environnemental de Clohars-Carnoët », Commission Environnement du Conseil des Sages.
+</footer>
+
+<script>
+const STATUTS = [
+  { id: 'rea', label: 'Réalisé',       poids: 100, badge: 'rea' },
+  { id: 'enc', label: 'En cours',      poids: 50,  badge: 'enc' },
+  { id: 'etu', label: 'À étudier',     poids: 0,   badge: 'etu' },
+  { id: 'pau', label: 'Mis en attente',poids: 0,   badge: 'pau' }
+];
+
+const DATA = [
+  {
+    num: 1, titre: "Préservation de la ressource en eau",
+    constat: "La municipalité a déjà engagé des actions pour renforcer ses capacités de récupération d'eau. Il reste à évaluer les possibilités d'étendre ces équipements et de réduire davantage la consommation d'eau potable.",
+    actions: [
+      { id: 'eau-1', titre: "Récupération des eaux pluviales sur les bâtiments municipaux", etat: "Doublement des capacités de réserve aux services techniques réalisé", perspective: "Étudier l'équipement progressif des autres bâtiments municipaux", statut: 'enc' },
+      { id: 'eau-2', titre: "Récupérateurs d'eau dans les constructions individuelles neuves", etat: "Nouvelle proposition", perspective: "Étudier la faisabilité d'une obligation de cuves de 3 000 litres minimum", statut: 'etu' },
+      { id: 'eau-3', titre: "Récupérateurs dans les habitations existantes", etat: "À développer", perspective: "Sensibiliser les habitants et examiner les aides possibles", statut: 'etu' },
+      { id: 'eau-4', titre: "Points d'eau du cimetière et autres lieux publics", etat: "Situation à examiner", perspective: "Prévenir les usages inadaptés, notamment le remplissage des camping-cars", statut: 'etu' },
+      { id: 'eau-5', titre: "Économies d'eau", etat: "Actions de sensibilisation proposées", perspective: "Préparer une campagne sur les gestes de sobriété", statut: 'etu' }
+    ]
+  },
+  {
+    num: 2, titre: "Protection des plages et des sentiers côtiers",
+    constat: "Les opérations de nettoyage constituent une action concrète déjà engagée. Leur reconduction et l'élargissement de la mobilisation associative représentent des perspectives intéressantes.",
+    actions: [
+      { id: 'litt-1', titre: "Nettoyage des plages", etat: "Deux opérations réalisées au Kérou et à Bellangenêt avec l'association Les Mains dans le Sable", perspective: "Poursuivre les opérations", statut: 'enc' },
+      { id: 'litt-2', titre: "Campagnes de nettoyage 2027", etat: "Reconduction annoncée", perspective: "Opérations prévues les 10 avril et 10 août 2027", statut: 'enc', echeance: '2027-04-10' },
+      { id: 'litt-3', titre: "Nettoyage à Doëlan", etat: "Participation de l'APPC évoquée", perspective: "Préciser les modalités", statut: 'etu' },
+      { id: 'litt-4', titre: "Mobilisation associative", etat: "Collaboration déjà engagée", perspective: "Associer le Club nautique, l'École de surf et Kérou Beach", statut: 'enc' },
+      { id: 'litt-5', titre: "Prévention des déchets et mégots", etat: "Renforcement proposé", perspective: "Améliorer l'affichage et la sensibilisation", statut: 'etu' },
+      { id: 'litt-6', titre: "Déjections canines", etat: "Proposition d'équipements", perspective: "Étudier l'installation de distributeurs de sacs", statut: 'etu' },
+      { id: 'litt-7', titre: "Protection des dunes", etat: "Action pédagogique proposée", perspective: "Installer des panneaux à Bellangenêt, au Kérou et aux Grands Sables", statut: 'etu' }
+    ]
+  },
+  {
+    num: 3, titre: "Renforcement du tri des déchets",
+    constat: "Le document ne présente pas de bilan chiffré sur l'efficacité du tri ou l'évolution des volumes de déchets. Il serait intéressant de disposer de données permettant d'évaluer les résultats des dispositifs existants.",
+    actions: [
+      { id: 'dec-1', titre: "Information sur le tri sélectif", etat: "Besoin de communication identifié", perspective: "Relancer une campagne d'information", statut: 'etu' },
+      { id: 'dec-2', titre: "Consignes des bacs jaunes", etat: "À renforcer", perspective: "Diffuser des consignes simples et actualisées", statut: 'etu' },
+      { id: 'dec-3', titre: "Gestion des ordures ménagères", etat: "À approfondir", perspective: "Sensibiliser les habitants aux bonnes pratiques", statut: 'etu' }
+    ]
+  },
+  {
+    num: 4, titre: "Accélération de la transition énergétique",
+    constat: "La transition énergétique constitue déjà un domaine d'action concret pour la municipalité. L'enjeu est désormais de mesurer les résultats obtenus, de suivre les projets engagés et d'identifier les possibilités d'amélioration.",
+    actions: [
+      { id: 'ener-1', titre: "Photovoltaïque à la mairie", etat: "Réalisé", perspective: "Évaluer les résultats énergétiques", statut: 'rea' },
+      { id: 'ener-2', titre: "Photovoltaïque aux services techniques", etat: "Réalisé", perspective: "Suivre la production", statut: 'rea' },
+      { id: 'ener-3', titre: "Photovoltaïque au stade Saint-Joseph", etat: "Réalisé sur la tribune", perspective: "Faire connaître les résultats", statut: 'rea' },
+      { id: 'ener-4', titre: "Photovoltaïque à Kerjoseph", etat: "Réalisé", perspective: "Suivre la redistribution dans le réseau vers les bâtiments publics", statut: 'rea' },
+      { id: 'ener-5', titre: "Photovoltaïque à Saint-Jacques", etat: "Projet en cours avec le SDEF", perspective: "Suivre son calendrier de réalisation", statut: 'enc' },
+      { id: 'ener-6', titre: "Géothermie au GAP", etat: "Réalisée", perspective: "Évaluer les résultats", statut: 'rea' },
+      { id: 'ener-7', titre: "Réseau de chaleur et de rafraîchissement (géothermie chaud/froid)", etat: "Projet initial réévalué en géothermie chaud/froid – étude de faisabilité engagée (écoles du bourg, crèche, Balafenn)", perspective: "Suivre l'étude de faisabilité et les décisions", statut: 'enc' },
+      { id: 'ener-8', titre: "Éclairage public LED", etat: "Une large partie des équipements est modernisée", perspective: "Finaliser les installations restantes, notamment dans le bourg", statut: 'enc' },
+      { id: 'ener-9', titre: "Horaires d'éclairage public", etat: "Préoccupation exprimée par des habitants", perspective: "Étudier l'allongement des plages d'allumage le matin et le soir", statut: 'etu' }
+    ]
+  },
+  {
+    num: 5, titre: "Sécurité routière et environnement",
+    constat: "La sécurité routière représente également un enjeu environnemental, notamment en raison des nuisances liées à la circulation. Recenser les secteurs problématiques et les attentes des habitants avant de définir de nouvelles propositions.",
+    actions: [
+      { id: 'sec-1', titre: "Priorités à droite", etat: "Difficultés de compréhension signalées", perspective: "Renforcer l'information et examiner la signalisation", statut: 'etu' },
+      { id: 'sec-2', titre: "Chicanes et aménagements routiers", etat: "Comportements problématiques évoqués", perspective: "Identifier les secteurs nécessitant une intervention", statut: 'etu' },
+      { id: 'sec-3', titre: "Vitesse des véhicules", etat: "Préoccupation identifiée", perspective: "Étudier les mesures permettant de réduire les nuisances", statut: 'etu' },
+      { id: 'sec-4', titre: "Chemin de Pennalé", etat: "Exemple signalé dans les observations", perspective: "Examiner la situation", statut: 'etu' },
+      { id: 'sec-5', titre: "Communication auprès des habitants", etat: "Proposition", perspective: "Utiliser éventuellement le support « Bien vivre à KLOAR »", statut: 'etu' }
+    ]
+  },
+  {
+    num: 6, titre: "Projet de jardin solidaire",
+    constat: "Le jardin solidaire représente une nouvelle piste de réflexion qui pourrait associer environnement, participation citoyenne et lien social. Sa faisabilité devra être étudiée avant d'envisager un calendrier de réalisation.",
+    actions: [
+      { id: 'jar-1', titre: "Création d'un jardin solidaire", etat: "Nouvelle proposition portée par Élisabeth", perspective: "Définir les objectifs du projet", statut: 'etu' },
+      { id: 'jar-2', titre: "Recherche d'un emplacement", etat: "À étudier", perspective: "Identifier un terrain adapté", statut: 'etu' },
+      { id: 'jar-3', titre: "Partenariats", etat: "À construire", perspective: "Examiner les possibilités de participation des habitants et associations", statut: 'etu' },
+      { id: 'jar-4', titre: "Organisation du projet", etat: "À définir", perspective: "Préciser les moyens nécessaires et les responsabilités", statut: 'etu' },
+      { id: 'jar-5', titre: "Co-référence au sein de la commission", etat: "Demande formulée", perspective: "Examiner les modalités d'organisation", statut: 'etu' }
+    ]
+  }
+];
+
+const STORE_KEY = 'suivi-env-clohars-v1';
+
+function defaultState() {
+  const s = {};
+  DATA.forEach(t => t.actions.forEach(a => {
+    s[a.id] = { statut: a.statut, echeance: a.echeance || '', note: '', maj: '' };
+  }));
+  return s;
+}
+
+let state;
+try {
+  const raw = localStorage.getItem(STORE_KEY);
+  const saved = raw ? JSON.parse(raw) : null;
+  state = defaultState();
+  if (saved && saved.items) {
+    Object.keys(state).forEach(id => {
+      if (saved.items[id]) {
+        state[id] = {
+          statut: saved.items[id].statut || state[id].statut,
+          echeance: saved.items[id].echeance !== undefined ? saved.items[id].echeance : state[id].echeance,
+          note: saved.items[id].note || '',
+          maj: saved.items[id].maj || ''
+        };
+      }
+    });
+  }
+} catch (e) {
+  state = defaultState();
+}
+
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ items: state })); } catch (e) {}
+  }, 300);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtDate(d) {
+  if (!d) return '';
+  const [y, m, j] = d.split('-');
+  return j + '/' + m + '/' + y;
+}
+
+function pctOfTheme(theme) {
+  let sum = 0;
+  theme.actions.forEach(a => { sum += STATUTS.find(s => s.id === state[a.id].statut).poids; });
+  return Math.round(sum / theme.actions.length);
+}
+
+function globalStats() {
+  const counts = { rea: 0, enc: 0, etu: 0, pau: 0 };
+  let total = 0, sum = 0;
+  DATA.forEach(t => t.actions.forEach(a => {
+    counts[state[a.id].statut]++;
+    sum += STATUTS.find(s => s.id === state[a.id].statut).poids;
+    total++;
+  }));
+  return { counts, pct: total ? Math.round(sum / total) : 0 };
+}
+
+let filterStatut = '';
+let filterTheme = '';
+let searchText = '';
+
+function visible(a, theme) {
+  if (filterStatut && state[a.id].statut !== filterStatut) return false;
+  if (filterTheme && String(theme.num) !== filterTheme) return false;
+  if (searchText) {
+    const hay = (a.titre + ' ' + a.etat + ' ' + a.perspective + ' ' + state[a.id].note).toLowerCase();
+    if (!hay.includes(searchText)) return false;
+  }
+  return true;
+}
+
+function renderDashboard() {
+  const g = globalStats();
+  document.getElementById('pct').textContent = g.pct + ' %';
+  document.getElementById('gbar').style.width = g.pct + '%';
+  document.getElementById('counts').innerHTML =
+    STATUTS.map(s => '<div class="count"><b>' + g.counts[s.id] + '</b>' + esc(s.label) + '</div>').join('');
+}
+
+function renderThemes() {
+  const wrap = document.getElementById('themes');
+  let html = '';
+  DATA.forEach(theme => {
+    const vis = theme.actions.filter(a => visible(a, theme));
+    if (!vis.length) return;
+    const p = pctOfTheme(theme);
+    html += '<section class="theme">' +
+      '<div class="thead"><h2>' + theme.num + '. ' + esc(theme.titre) + '</h2>' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+      '<div class="bar tbar"><span style="width:' + p + '%"></span></div>' +
+      '<span class="tprog">' + p + ' %</span></div></div>' +
+      '<div class="constat">' + esc(theme.constat) + '</div>' +
+      '<div class="cards">';
+    vis.forEach(a => {
+      const st = state[a.id];
+      const meta = STATUTS.find(s => s.id === st.statut);
+      html += '<article class="action" data-id="' + a.id + '">' +
+        '<div class="top"><h3>' + esc(a.titre) + '</h3>' +
+        '<span class="badge ' + meta.badge + '">' + esc(meta.label) + '</span></div>' +
+        '<div class="detail">' +
+        '<div><div class="lbl">État actuel</div>' + esc(a.etat) + '</div>' +
+        '<div><div class="lbl">Perspectives</div>' + esc(a.perspective) + '</div>' +
+        '</div>' +
+        '<div class="row2">' +
+        '<label>Statut <select data-act="statut">' +
+        STATUTS.map(s => '<option value="' + s.id + '"' + (s.id === st.statut ? ' selected' : '') + '>' + esc(s.label) + '</option>').join('') +
+        '</select></label>' +
+        '<label>Échéance <input type="date" data-act="echeance" value="' + esc(st.echeance) + '"></label>' +
+        '</div>' +
+        '<textarea class="note" data-act="note" placeholder="Notes, décisions, prochaines étapes…">' + esc(st.note) + '</textarea>' +
+        (st.maj ? '<div class="maj">Dernière mise à jour : ' + esc(st.maj) + '</div>' : '') +
+        '</article>';
+    });
+    html += '</div></section>';
+  });
+  wrap.innerHTML = html || '<div class="empty">Aucune action ne correspond aux filtres.</div>';
+}
+
+function renderAll() {
+  renderDashboard();
+  renderThemes();
+}
+
+function stamp() {
+  return new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+document.getElementById('themes').addEventListener('change', e => {
+  const art = e.target.closest('article.action');
+  if (!art) return;
+  const id = art.dataset.id;
+  const act = e.target.dataset.act;
+  if (act === 'statut') state[id].statut = e.target.value;
+  if (act === 'echeance') state[id].echeance = e.target.value;
+  state[id].maj = stamp();
+  save();
+  renderAll();
+});
+
+document.getElementById('themes').addEventListener('input', e => {
+  if (e.target.dataset.act !== 'note') return;
+  const art = e.target.closest('article.action');
+  state[art.dataset.id].note = e.target.value;
+  save();
+});
+
+const chipsEl = document.getElementById('chips');
+chipsEl.innerHTML =
+  '<button class="chip active" data-f="">Toutes (' + DATA.reduce((n, t) => n + t.actions.length, 0) + ')</button>' +
+  STATUTS.map(s => '<button class="chip" data-f="' + s.id + '">' + esc(s.label) + '</button>').join('');
+chipsEl.addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  filterStatut = b.dataset.f;
+  chipsEl.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === b));
+  renderThemes();
+});
+
+const themeSel = document.getElementById('themeFilter');
+themeSel.innerHTML += DATA.map(t => '<option value="' + t.num + '">' + t.num + '. ' + esc(t.titre) + '</option>').join('');
+themeSel.addEventListener('change', () => { filterTheme = themeSel.value; renderThemes(); });
+
+document.getElementById('search').addEventListener('input', e => {
+  searchText = e.target.value.trim().toLowerCase();
+  renderThemes();
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ items: state }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'suivi-environnement-clohars-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (d.items) {
+        state = defaultState();
+        Object.keys(state).forEach(id => {
+          if (d.items[id]) {
+            state[id] = {
+              statut: d.items[id].statut || state[id].statut,
+              echeance: d.items[id].echeance !== undefined ? d.items[id].echeance : '',
+              note: d.items[id].note || '',
+              maj: d.items[id].maj || ''
+            };
+          }
+        });
+        save();
+        renderAll();
+        alert('Données importées avec succès.');
+      } else {
+        alert('Fichier invalide : clé « items » introuvable.');
+      }
+    } catch (err) {
+      alert('Fichier JSON invalide.');
+    }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+});
+
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (confirm('Réinitialiser tous les statuts, notes et échéances ? Cette action est irréversible (pensez à exporter avant).')) {
+    state = defaultState();
+    save();
+    renderAll();
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
