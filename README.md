@@ -19,6 +19,7 @@ Ouvrir simplement `index.html` dans un navigateur (double-clic). Aucun serveur n
 - Pour chaque action : état actuel, perspectives, statut (Réalisé / En cours / À étudier / Mis en attente), échéance et notes.
   En mode admin, les champs **État actuel** et **Perspectives** sont modifiables directement dans la fiche (surlignés en vert, soulignés en pointillés) ; les modifications sont enregistrées comme les autres et incluses dans l'export JSON.
 - Recherche et filtres (thème, statut).
+- **Critère d'importance** : un petit rectangle coloré à gauche du titre de chaque action (Rouge = Très important, Orange = Important, Vert = Appréciable). En mode admin, un clic sur le rectangle fait défiler les niveaux (y compris « non définie ») ; en mode visiteur, il est purement indicatif. Une légende figure sous les filtres et le critère apparaît dans le rapport HTML.
 - **Enregistrement du suivi en fichier HTML** : le bouton « 💾 Enregistrer le suivi (fichier HTML) » génère un rapport en lecture seule (statuts, échéances, notes du moment), téléchargeable et envoyable en pièce jointe d'un e-mail ; il s'ouvre dans n'importe quel navigateur, sans l'application.
 - **Mode visiteur / mode admin** (voir ci-dessous).
 - **Sauvegarde automatique** dans le navigateur (localStorage).
