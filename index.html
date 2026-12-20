@@ -177,6 +177,7 @@
   .maj { font-size: .75rem; color: var(--muted); margin-top: 6px; }
   .exportbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
   footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 16px 40px; }
+  .copyright { margin-top: 6px; font-size: .72rem; opacity: .75; }
   .empty { text-align: center; color: var(--muted); padding: 30px; }
   @media print {
     .toolbar, .chips, .exportbar, .row2, textarea, .maj { display: none !important; }
@@ -223,6 +224,7 @@
 <footer>
   Données enregistrées localement dans votre navigateur (localStorage). Exportez régulièrement une sauvegarde JSON.
   Source : « État des lieux environnemental de Clohars-Carnoët », Commission Environnement du Conseil des Sages.
+  <div class="copyright">© Philip Hanquet</div>
 </footer>
 
 <script>
@@ -609,7 +611,7 @@ function buildReport() {
     });
     h += '</section>\n';
   });
-  h += '</main>\n<footer>Document généré le ' + esc(gen) + ' depuis l’application de suivi environnemental de Clohars-Carnoët – lecture seule.</footer>\n</body>\n</html>';
+  h += '</main>\n<footer>Document généré le ' + esc(gen) + ' depuis l’application de suivi environnemental de Clohars-Carnoët – lecture seule.<br>© Philip Hanquet</footer>\n</body>\n</html>';
   return h;
 }
 
