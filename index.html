@@ -175,6 +175,18 @@
     background: #fff;
   }
   .maj { font-size: .75rem; color: var(--muted); margin-top: 6px; }
+  .ideesbtn { border: 1px solid var(--green); background: #fff; color: var(--green); border-radius: 8px; padding: 6px 12px; font-size: .85rem; cursor: pointer; }
+  .ideesbtn:hover { background: var(--green-soft); }
+  .ideesbtn.open { background: var(--green); color: #fff; }
+  .idees { padding: 12px 18px 16px; border-bottom: 1px solid var(--line); background: #fbfdfb; }
+  .idees h4 { margin: 0 0 8px; font-size: .92rem; color: #1f4d33; }
+  .idee { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; background: #fff; }
+  .idee .date { font-size: .75rem; color: var(--muted); white-space: nowrap; padding-top: 2px; }
+  .idee .txt { flex: 1; font-size: .88rem; white-space: pre-wrap; }
+  .idee .del { border: none; background: none; color: var(--red); cursor: pointer; font-size: .95rem; padding: 0 4px; }
+  .idee-add { display: flex; gap: 8px; margin-top: 10px; align-items: flex-start; }
+  .idee-add textarea { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: .88rem; min-height: 40px; resize: vertical; }
+  .empty-idees { font-size: .85rem; color: var(--muted); font-style: italic; }
   .exportbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
   footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 16px 40px; }
   .copyright { margin-top: 6px; font-size: .72rem; opacity: .75; }
@@ -326,6 +338,8 @@ function defaultState() {
 }
 
 let state;
+let idees = [];
+let showIdees = false;
 let isAdmin = false;
 try {
   const raw = localStorage.getItem(STORE_KEY);
@@ -346,6 +360,7 @@ try {
       }
     });
   }
+  if (saved && Array.isArray(saved.idees)) idees = saved.idees;
   isAdmin = sessionStorage.getItem('suivi-env-admin') === '1';
 } catch (e) {
   state = defaultState();
@@ -355,7 +370,7 @@ let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ items: state })); } catch (e) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ items: state, idees: idees })); } catch (e) {}
   }, 300);
 }
 
@@ -408,6 +423,26 @@ function renderDashboard() {
     STATUTS.map(s => '<div class="count"><b>' + g.counts[s.id] + '</b>' + esc(s.label) + '</div>').join('');
 }
 
+function renderIdees() {
+  let h = '<div class="idees"><h4>💡 Idées et propositions pour le jardin solidaire – à partager avec Élisabeth</h4>';
+  if (!idees.length) {
+    h += '<div class="empty-idees">Aucune idée pour le moment.' + (isAdmin ? ' Saisissez votre proposition ci-dessous.' : '') + '</div>';
+  } else {
+    idees.forEach((i, n) => {
+      h += '<div class="idee"><span class="date">' + esc(fmtDate(i.date)) + '</span>' +
+        '<span class="txt">' + esc(i.texte) + '</span>' +
+        (isAdmin ? '<button class="del" data-idee="del" data-n="' + n + '" title="Supprimer cette idée">✕</button>' : '') +
+        '</div>';
+    });
+  }
+  if (isAdmin) {
+    h += '<div class="idee-add"><textarea id="ideeTexte" placeholder="Nouvelle idée ou proposition pour Élisabeth…"></textarea>' +
+      '<button data-idee="add">➕ Ajouter</button></div>';
+  }
+  h += '</div>';
+  return h;
+}
+
 function renderThemes() {
   const wrap = document.getElementById('themes');
   let html = '';
@@ -415,12 +450,17 @@ function renderThemes() {
     const vis = theme.actions.filter(a => visible(a, theme));
     if (!vis.length) return;
     const p = pctOfTheme(theme);
+    const ideesBtn = theme.num === 6
+      ? '<button class="ideesbtn' + (showIdees ? ' open' : '') + '" data-idee="toggle" title="Idées à partager avec Élisabeth, référente du projet">💡 Idées pour Élisabeth (' + idees.length + ')</button>'
+      : '';
     html += '<section class="theme">' +
       '<div class="thead"><h2>' + theme.num + '. ' + esc(theme.titre) + '</h2>' +
       '<div style="display:flex;align-items:center;gap:10px">' +
+      ideesBtn +
       '<div class="bar tbar"><span style="width:' + p + '%"></span></div>' +
       '<span class="tprog">' + p + ' %</span></div></div>' +
       '<div class="constat">' + esc(theme.constat) + '</div>' +
+      (theme.num === 6 && showIdees ? renderIdees() : '') +
       '<div class="cards">';
     vis.forEach(a => {
       const st = state[a.id];
@@ -551,6 +591,38 @@ document.getElementById('themes').addEventListener('click', e => {
   renderAll();
 });
 
+document.getElementById('themes').addEventListener('click', e => {
+  const el = e.target.closest('[data-idee]');
+  if (!el) return;
+  const act = el.dataset.idee;
+  if (act === 'toggle') {
+    showIdees = !showIdees;
+    renderThemes();
+    applyMode();
+    return;
+  }
+  if (!isAdmin) return;
+  if (act === 'add') {
+    const ta = document.getElementById('ideeTexte');
+    const texte = ta ? ta.value.trim() : '';
+    if (!texte) { alert('Saisissez d\u2019abord le texte de l\u2019id\u00e9e.'); return; }
+    idees.push({ date: new Date().toISOString().slice(0, 10), texte: texte });
+    idees.sort((a, b) => a.date.localeCompare(b.date));
+    save();
+    renderThemes();
+    applyMode();
+  }
+  if (act === 'del') {
+    const n = parseInt(el.dataset.n, 10);
+    if (n >= 0 && n < idees.length && confirm('Supprimer cette id\u00e9e ?')) {
+      idees.splice(n, 1);
+      save();
+      renderThemes();
+      applyMode();
+    }
+  }
+});
+
 document.getElementById('themes').addEventListener('paste', e => {
   if (!isAdmin) return;
   const el = e.target.closest('[data-act]');
@@ -611,6 +683,14 @@ function buildReport() {
     });
     h += '</section>\n';
   });
+  if (idees.length) {
+    h += '<section><div class="thead"><h2>💡 Idées – Jardin solidaire (pour Élisabeth)</h2><span>' + idees.length + '</span></div>\n';
+    idees.forEach(i => {
+      h += '<div class="card"><div class="f"><span class="lbl">' + esc(fmtDate(i.date)) + '</span></div>' +
+        '<div class="note">' + esc(i.texte) + '</div></div>\n';
+    });
+    h += '</section>\n';
+  }
   h += '</main>\n<footer>Document généré le ' + esc(gen) + ' depuis l’application de suivi environnemental de Clohars-Carnoët – lecture seule.<br>© Philip Hanquet</footer>\n</body>\n</html>';
   return h;
 }
